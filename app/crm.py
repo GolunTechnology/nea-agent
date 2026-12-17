@@ -344,7 +344,8 @@ class CrmClient:
     ) -> dict[str, Any]:
         """Huecos + `query`: hasta dónde llega lo consultado.
 
-        `agenda_id` no viaja: el CRM raíz tiene una sola agenda.
+        Si viene `agenda_id`, se envía como `agendaId` para consultar solo esa
+        agenda (multi-especialista); sin él, el CRM decide según su configuración.
 
         `query` es None contra un CRM que todavía no la manda; quien consume
         tiene que tratar entonces la lista como parcial. `date` lo ignora un
@@ -358,6 +359,8 @@ class CrmClient:
             params["days"] = days
         if date:
             params["date"] = date
+        if agenda_id:
+            params["agendaId"] = agenda_id
         resp = await self._request("GET", "/api/bot/availability", params=params)
         _404_de_agenda(resp, "availability")
         if resp.status_code != 200:

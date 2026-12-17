@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.crm import CrmClient
 from app.crm_brains import BrainsCrmClient
 from app.prompt import _lineas_profesionales
 from app.tools import (
@@ -134,6 +135,18 @@ async def test_un_profesional_que_no_existe_no_consulta(runtime_y_crm):
 async def test_el_cliente_cloud_manda_agenda_id(respx_mock):
     client = BrainsCrmClient("https://crm.test", "synthetic", "org-a")
     ruta = respx_mock.get("https://crm.test/api/brains/agenda/slots").mock(
+        return_value=httpx.Response(200, json={"slots": [], "query": None})
+    )
+    await client.consultar_huecos("cv_1", agenda_id="agd_beto")
+    assert ruta.calls.last.request.url.params["agendaId"] == "agd_beto"
+    await client.consultar_huecos("cv_1")
+    assert "agendaId" not in ruta.calls.last.request.url.params
+    await client.aclose()
+
+
+async def test_el_cliente_self_hosted_manda_agenda_id(respx_mock):
+    client = CrmClient("https://crm.test", "bot-key")
+    ruta = respx_mock.get("https://crm.test/api/bot/availability").mock(
         return_value=httpx.Response(200, json={"slots": [], "query": None})
     )
     await client.consultar_huecos("cv_1", agenda_id="agd_beto")
